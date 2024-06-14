@@ -936,11 +936,15 @@ def execute_asset_backfill_iteration(
                 logger.info("Backfill was canceled mid-iteration, returning")
                 return
 
-            backfill = backfill.with_asset_backfill_data(
-                result.backfill_data,
-                dynamic_partitions_store=instance,
-                asset_graph=asset_graph,
-            ).with_failure_count(0)
+            backfill = (
+                backfill.with_asset_backfill_data(
+                    result.backfill_data,
+                    dynamic_partitions_store=instance,
+                    asset_graph=asset_graph,
+                )
+                .with_in_progress_run_requests(result.run_requests, result.reserved_run_ids)
+                .with_failure_count(0)
+            )
 
             instance.update_backfill(backfill)
 

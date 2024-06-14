@@ -1351,6 +1351,7 @@ def test_asset_backfill_mid_iteration_code_location_unreachable_error(
         updated_backfill.asset_backfill_data.requested_subset.num_partitions_and_non_partitioned_assets
         == 1
     )
+    assert instance.get_runs_count() == 1
 
     # The following backfill iteration will attempt to submit run requests for asset_e's three partitions.
     # The first call to _get_job_execution_data_from_run_request will succeed, but the second call will
@@ -1375,18 +1376,27 @@ def test_asset_backfill_mid_iteration_code_location_unreachable_error(
         "dagster._core.execution.submit_asset_runs._get_job_execution_data_from_run_request",
         side_effect=raise_code_unreachable_error_on_second_call,
     ):
-        assert all(
-            not error
+        errors = [
+            error
             for error in list(
                 execute_backfill_iteration(
                     workspace_context, get_default_daemon_logger("BackfillDaemon")
                 )
             )
+            if error
+        ]
+        assert len(errors) == 1
+        assert (
+            "Unable to reach the code server. Backfill will resume once the code server is available"
+            in str(errors[0])
         )
 
     assert instance.get_runs_count() == 2
     updated_backfill = instance.get_backfill(backfill_id)
     assert updated_backfill
+    assert updated_backfill.failure_count == 0  # because of the nature of the retry
+    assert len(updated_backfill.in_progress_run_requests) == 3
+    assert len(updated_backfill.reserved_run_ids) == 3
     assert updated_backfill.asset_backfill_data
     assert (
         updated_backfill.asset_backfill_data.materialized_subset.num_partitions_and_non_partitioned_assets
@@ -1394,7 +1404,7 @@ def test_asset_backfill_mid_iteration_code_location_unreachable_error(
     )
     assert (
         updated_backfill.asset_backfill_data.requested_subset.num_partitions_and_non_partitioned_assets
-        == 2
+        == 4  # all 4 are still requested, the rest will be re-attempted on next retry
     )
 
     # Execute backfill iteration again, confirming that the two partitions that did not submit runs
@@ -1407,6 +1417,7 @@ def test_asset_backfill_mid_iteration_code_location_unreachable_error(
             )
         )
     )
+
     # Assert that two new runs are submitted
     assert instance.get_runs_count() == 4
 
@@ -1478,11 +1489,12 @@ def test_asset_backfill_first_iteration_code_location_unreachable_error_no_runs_
     updated_backfill = instance.get_backfill(backfill_id)
     assert updated_backfill
     assert updated_backfill.asset_backfill_data
+    assert len(updated_backfill.in_progress_run_requests) == 1
     assert (
         updated_backfill.asset_backfill_data.requested_subset.num_partitions_and_non_partitioned_assets
-        == 0
+        == 1  # requested but still in progress
     )
-    assert not updated_backfill.asset_backfill_data.requested_runs_for_target_roots
+    assert updated_backfill.asset_backfill_data.requested_runs_for_target_roots
 
     # Execute backfill iteration again, confirming that the partition for asset_a is requested again
     assert all(
