@@ -101,7 +101,7 @@ class DagsterDbtManifestPreparer(DbtManifestPreparer):
         The preparation process:
             * pulls and installs the dependencies of the dbt project,
             * parses the dbt project and created a loadable manifest file.
-            
+
         Args:
             project (DbtProject):
                 The dbt project to be prepared.
