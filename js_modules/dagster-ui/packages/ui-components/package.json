@@ -37,7 +37,7 @@
     "codemirror": "^5.65.2",
     "deepmerge": "^4.2.2",
     "react-virtualized": "^9.22.3",
-    "yaml": "2.4.0"
+    "yaml": "2.8.3"
   },
   "devDependencies": {
     "@babel/core": "^7.21.8",
@@ -93,11 +93,11 @@
     "react-docgen-typescript-plugin": "^1.0.5",
     "react-dom": "^18.2.0",
     "regenerator-runtime": "^0.13.9",
-    "rollup": "^2.70.1",
+    "rollup": "^4.60.0",
     "rollup-plugin-node-globals": "^1.4.0",
     "rollup-plugin-polyfill-node": "^0.8.0",
     "rollup-plugin-styles": "^4.0.0",
-    "storybook": "^7.4.5",
+    "storybook": "^10.3.3",
     "typescript": "5.4.5",
     "webpack": "^5.88.1"
   },
